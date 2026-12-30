@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:url_launcher/url_launcher.dart';
 
+import '../app_info.dart';
 import '../data/crm_backend.dart';
 import '../l10n/l10n.dart';
 
@@ -80,6 +81,9 @@ Future<void> openInMaps(BuildContext context, String address) => _launch(
   address,
   (a) => Uri.https('www.google.com', '/maps/search/', {'api': '1', 'query': a}),
 );
+
+Future<void> openPrivacyPolicy(BuildContext context) =>
+    _launch(context, privacyPolicyUrl, Uri.parse);
 
 Future<void> sendEmail(BuildContext context, String? email) =>
     _launch(context, email, (e) => Uri(scheme: 'mailto', path: e));

@@ -393,6 +393,7 @@ const Map<String, String> arabic = {
   'Language': 'اللغة',
   'Connection': 'الاتصال',
   'App version': 'إصدار التطبيق',
+  'Privacy policy': 'سياسة الخصوصية',
   'Account': 'الحساب',
   'Required': 'مطلوب',
   // Odoo request buttons and access

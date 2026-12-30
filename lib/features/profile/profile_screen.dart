@@ -6,6 +6,7 @@ import '../../l10n/l10n.dart';
 import '../../state/session_controller.dart';
 import '../../theme/app_theme.dart';
 import '../../widgets/common.dart';
+import '../../widgets/open_in_odoo.dart';
 import '../reports/reports_screen.dart';
 import 'feature_check_screen.dart';
 
@@ -147,6 +148,18 @@ class ProfileScreen extends StatelessWidget {
                           builder: (_) => const FeatureCheckScreen(),
                         ),
                       ),
+                    ),
+                    ListTile(
+                      leading: const Icon(
+                        Icons.privacy_tip_outlined,
+                        color: AppColors.goldDark,
+                      ),
+                      title: Text(
+                        tr('Privacy policy'),
+                        style: AppText.body(15, weight: FontWeight.w500),
+                      ),
+                      trailing: const Icon(Icons.open_in_new_rounded, size: 20),
+                      onTap: () => openPrivacyPolicy(context),
                     ),
                   ],
                 ),

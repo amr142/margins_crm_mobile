@@ -4,6 +4,7 @@ import 'package:provider/provider.dart';
 import '../../state/session_controller.dart';
 import '../../theme/app_theme.dart';
 import '../../widgets/common.dart';
+import '../../widgets/open_in_odoo.dart';
 import '../../l10n/l10n.dart';
 
 InputDecoration _darkInput(String label, {Widget? suffix}) => InputDecoration(
@@ -286,6 +287,13 @@ class _LoginScreenState extends State<LoginScreen> {
               color: AppColors.gold,
               weight: FontWeight.w600,
             ),
+          ),
+        ),
+        TextButton(
+          onPressed: () => openPrivacyPolicy(context),
+          child: Text(
+            tr('Privacy policy'),
+            style: AppText.body(13, color: AppColors.mutedOnDark),
           ),
         ),
       ],
