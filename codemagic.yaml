@@ -1,5 +1,5 @@
 # Margins ERP. Run manually on the individual plan's M2 runner.
-# The IPA needs signing before installation or upload to Apple.
+# Use ios-signed for App Store distribution. The unsigned workflow is for build checks.
 workflows:
   ios-unsigned:
     name: Margins ERP - unsigned IPA
@@ -46,3 +46,43 @@ workflows:
           /usr/bin/unzip -p "$ipa" "Payload/$name/Info.plist" | /usr/bin/plutil -lint -
     artifacts:
       - build/ios/Margins-ERP-*-unsigned.ipa
+
+  ios-signed:
+    name: Margins ERP - signed App Store IPA
+    instance_type: mac_mini_m2
+    max_build_duration: 30
+    # Supply Apple Distribution credentials in Codemagic code signing identities.
+    environment:
+      flutter: 3.47.5
+      xcode: latest
+      ios_signing:
+        distribution_type: app_store
+        bundle_identifier: com.marginsdev.erp
+    scripts:
+      - name: Check source and restore dependencies
+        script: |
+          set -eu
+          test "$CM_BRANCH" = main
+          flutter pub get --enforce-lockfile
+      - name: Set up the App Store provisioning profile
+        script: xcode-project use-profiles
+      - name: Build the signed release
+        script: flutter build ipa --release --no-pub --export-options-plist="$HOME/export_options.plist"
+      - name: Validate the exported app for App Store distribution
+        script: |
+          set -eu
+          set -- build/ios/ipa/*.ipa
+          test "$#" -eq 1
+          test -f "$1"
+          stage="$(mktemp -d)"
+          ditto -x -k "$1" "$stage"
+          set -- "$stage"/Payload/*.app
+          test "$#" -eq 1
+          app="$1"
+          test -s "$app/embedded.mobileprovision"
+          codesign --verify --deep --strict "$app"
+          test "$(/usr/libexec/PlistBuddy -c 'Print :CFBundleIdentifier' "$app/Info.plist")" = com.marginsdev.erp
+          security cms -D -i "$app/embedded.mobileprovision" > "$stage/profile.plist"
+          test "$(/usr/libexec/PlistBuddy -c 'Print :Entitlements:get-task-allow' "$stage/profile.plist")" = false
+    artifacts:
+      - build/ios/ipa/*.ipa
