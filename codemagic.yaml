@@ -1,0 +1,48 @@
+# Margins ERP. Run manually on the individual plan's M2 runner.
+# The IPA needs signing before installation or upload to Apple.
+workflows:
+  ios-unsigned:
+    name: Margins ERP - unsigned IPA
+    instance_type: mac_mini_m2
+    max_build_duration: 30
+    environment:
+      flutter: 3.47.5
+      xcode: latest
+    scripts:
+      - name: Check Flutter project and fetch dependencies
+        script: |
+          set -eu
+          if [ ! -f pubspec.yaml ] || [ ! -d ios/Runner.xcodeproj ]; then
+            echo "Expected pubspec.yaml and ios/Runner.xcodeproj at the repository root."
+            exit 1
+          fi
+          flutter pub get --enforce-lockfile
+      - name: Compile for iPhone without signing
+        script: flutter build ios --release --no-codesign --no-pub
+      - name: Package and verify unsigned IPA
+        script: |
+          set -eu
+          set -- build/ios/iphoneos/*.app
+          if [ "$#" -ne 1 ] || [ ! -d "$1" ]; then
+            echo "Expected one iOS app bundle in build/ios/iphoneos."
+            exit 1
+          fi
+          app="$1"
+          name="$(basename "$app")"
+          plist="$app/Info.plist"
+          bundle=$(/usr/libexec/PlistBuddy -c 'Print :CFBundleIdentifier' "$plist")
+          version=$(/usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' "$plist")
+          build=$(/usr/libexec/PlistBuddy -c 'Print :CFBundleVersion' "$plist")
+          executable=$(/usr/libexec/PlistBuddy -c 'Print :CFBundleExecutable' "$plist")
+          echo "Packaging $bundle $version ($build)"
+          test "$bundle" = com.marginsdev.erp
+          test -x "$app/$executable"
+          staging="$(mktemp -d)"
+          mkdir "$staging/Payload"
+          ditto "$app" "$staging/Payload/$name"
+          ipa="$PWD/build/ios/Margins-ERP-$version-$build-unsigned.ipa"
+          (cd "$staging" && /usr/bin/zip -qry "$ipa" Payload)
+          /usr/bin/unzip -tq "$ipa"
+          /usr/bin/unzip -p "$ipa" "Payload/$name/Info.plist" | /usr/bin/plutil -lint -
+    artifacts:
+      - build/ios/Margins-ERP-*-unsigned.ipa
